@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f5f5f5;
+        }
+        .box {
+            width: 600px;
+            margin: 50px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 10px;
+            cursor: pointer;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        input, select {
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 200px;
+        }
+        #status {
+            margin-top: 20px;
+            font-weight: bold;
+        }
+        hr {
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>GitHub File Uploader</h2>
+
+        <!-- Repo selection -->
+        <div>
+            <label for="repoSelect">Select Repository:</label><br>
+            <select id="repoSelect"></select>
+        </div>
+
+        <!-- Create new repo -->
+        <div>
+            <input type="text" id="newRepoName" placeholder="New repo name">
+            <button onclick="createRepo()">Create Repo</button>
+        </div>
+
+        <hr>
+
+        <!-- File upload -->
+        <div>
+            <input type="file" id="fileInput" multiple>
+            <button onclick="uploadFiles()">Upload Files</button>
+        </div>
+
+        <p id="status"></p>
+
+        <a href="/auth/logout"><button>Logout</button></a>
+    </div>
+
+    <script>
+        // Phase 3.1: Fetch user repositories
+        async function loadRepos() {
+            const res = await fetch("/api/repos");
+            const repos = await res.json();
+
+            const select = document.getElementById("repoSelect");
+            select.innerHTML = "";
+
+            repos.forEach(repo => {
+                const option = document.createElement("option");
+                option.value = repo.full_name;
+                option.textContent = repo.full_name;
+                select.appendChild(option);
+            });
+        }
+
+        // Phase 3.2: Upload multiple files
+        async function uploadFiles() {
+            const files = document.getElementById("fileInput").files;
+            const repo = document.getElementById("repoSelect").value;
+
+            if (!files.length || !repo) {
+                alert("Select repo and files");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("repo", repo);
+
+            for (let file of files) {
+                formData.append("files", file);
+            }
+
+            document.getElementById("status").innerText = "Uploading...";
+
+            const res = await fetch("/api/upload", {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await res.json();
+            document.getElementById("status").innerText =
+                "Uploaded " + data.uploaded_files.length + " files";
+        }
+
+        // Phase 3.3: Create a new repository
+        async function createRepo() {
+            const name = document.getElementById("newRepoName").value;
+
+            if (!name) {
+                alert("Enter repo name");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("name", name);
+
+            const res = await fetch("/api/repo/create", {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await res.json();
+            alert(data.message);
+
+            loadRepos(); // refresh repo list
+        }
+
+        // Load repos when page loads
+        window.onload = loadRepos;
+    </script>
+</body>
+</html>
